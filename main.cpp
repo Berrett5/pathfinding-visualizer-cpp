@@ -3,7 +3,7 @@
 #include <vector>
 #include <queue>
 #include <cmath>
-#include <algorithm>
+#include <utility>
 
 struct Node
 {
@@ -107,7 +107,6 @@ int main()
 
         // C = clear visited/path only
         bool cCurrentlyPressed = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::C);
-
         if (cCurrentlyPressed && !cPreviouslyPressed)
         {
             for (int r = 0; r < rows; r++)
@@ -121,12 +120,10 @@ int main()
                 }
             }
         }
-
         cPreviouslyPressed = cCurrentlyPressed;
 
-        // R = reset everything
+        // R = reset entire board
         bool rCurrentlyPressed = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::R);
-
         if (rCurrentlyPressed && !rPreviouslyPressed)
         {
             for (int r = 0; r < rows; r++)
@@ -142,17 +139,15 @@ int main()
             goalRow = -1;
             goalCol = -1;
         }
-
         rPreviouslyPressed = rCurrentlyPressed;
 
         // Space = run A*
         bool spaceCurrentlyPressed = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space);
-
         if (spaceCurrentlyPressed && !spacePreviouslyPressed)
         {
             if (startRow != -1 && startCol != -1 && goalRow != -1 && goalCol != -1)
             {
-                // Clear old visited/path cells
+                // Clear old visited/path cells first
                 for (int r = 0; r < rows; r++)
                 {
                     for (int c = 0; c < cols; c++)
@@ -269,10 +264,9 @@ int main()
                 }
             }
         }
-
         spacePreviouslyPressed = spaceCurrentlyPressed;
 
-        window.clear();
+        window.clear(sf::Color(20, 20, 20));
 
         for (int row = 0; row < rows; row++)
         {
