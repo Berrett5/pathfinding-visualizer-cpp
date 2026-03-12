@@ -1,6 +1,22 @@
 #include <SFML/Graphics.hpp>
 #include <optional>
 #include <vector>
+#include <queue>
+#include <cmath>
+#include <algorithm>
+
+struct Node
+{
+    int row;
+    int col;
+    int g;
+    int h;
+};
+
+int heuristic(int row1, int col1, int row2, int col2)
+{
+    return std::abs(row1 - row2) + std::abs(col1 - col2);
+}
 
 int main()
 {
@@ -13,12 +29,18 @@ int main()
 
     sf::RenderWindow window(sf::VideoMode({ 800, 600 }), "Pathfinding Visualizer");
 
-    // 0 = empty, 1 = wall
+    // 0 = empty
+    // 1 = wall
+    // 2 = visited
+    // 3 = path
     std::vector<std::vector<int>> grid(rows, std::vector<int>(cols, 0));
+
     int startRow = -1;
     int startCol = -1;
     int goalRow = -1;
     int goalCol = -1;
+
+    bool spacePreviouslyPressed = false;
 
     while (window.isOpen())
     {
@@ -30,7 +52,7 @@ int main()
             }
         }
 
-        // Left click = place wall
+        // Left click = place wall, or place start/goal with key held
         if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Left))
         {
             sf::Vector2i mousePos = sf::Mouse::getPosition(window);
@@ -63,7 +85,7 @@ int main()
             }
         }
 
-        // Right click = erase wall
+        // Right click = erase wall / visited / path
         if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Right))
         {
             sf::Vector2i mousePos = sf::Mouse::getPosition(window);
@@ -73,9 +95,140 @@ int main()
 
             if (row >= 0 && row < rows && col >= 0 && col < cols)
             {
-                grid[row][col] = 0;
+                if (!(row == startRow && col == startCol) &&
+                    !(row == goalRow && col == goalCol))
+                {
+                    grid[row][col] = 0;
+                }
             }
         }
+
+        // Space = run A*
+        bool spaceCurrentlyPressed = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space);
+
+        if (spaceCurrentlyPressed && !spacePreviouslyPressed)
+        {
+            if (startRow != -1 && startCol != -1 && goalRow != -1 && goalCol != -1)
+            {
+                // Clear old visited/path cells
+                for (int r = 0; r < rows; r++)
+                {
+                    for (int c = 0; c < cols; c++)
+                    {
+                        if (grid[r][c] == 2 || grid[r][c] == 3)
+                        {
+                            grid[r][c] = 0;
+                        }
+                    }
+                }
+
+                std::vector<std::vector<int>> gScore(rows, std::vector<int>(cols, 1000000));
+                std::vector<std::vector<bool>> closed(rows, std::vector<bool>(cols, false));
+                std::vector<std::vector<std::pair<int, int>>> parent(
+                    rows, std::vector<std::pair<int, int>>(cols, { -1, -1 }));
+
+                auto compare = [](const Node& a, const Node& b)
+                    {
+                        return (a.g + a.h) > (b.g + b.h);
+                    };
+
+                std::priority_queue<Node, std::vector<Node>, decltype(compare)> openSet(compare);
+
+                gScore[startRow][startCol] = 0;
+                openSet.push({ startRow, startCol, 0, heuristic(startRow, startCol, goalRow, goalCol) });
+
+                bool pathFound = false;
+
+                int dRows[4] = { -1, 1, 0, 0 };
+                int dCols[4] = { 0, 0, -1, 1 };
+
+                while (!openSet.empty())
+                {
+                    Node current = openSet.top();
+                    openSet.pop();
+
+                    int row = current.row;
+                    int col = current.col;
+
+                    if (closed[row][col])
+                    {
+                        continue;
+                    }
+
+                    closed[row][col] = true;
+
+                    if (!(row == startRow && col == startCol) &&
+                        !(row == goalRow && col == goalCol))
+                    {
+                        grid[row][col] = 2;
+                    }
+
+                    if (row == goalRow && col == goalCol)
+                    {
+                        pathFound = true;
+                        break;
+                    }
+
+                    for (int i = 0; i < 4; i++)
+                    {
+                        int newRow = row + dRows[i];
+                        int newCol = col + dCols[i];
+
+                        if (newRow < 0 || newRow >= rows || newCol < 0 || newCol >= cols)
+                        {
+                            continue;
+                        }
+
+                        if (grid[newRow][newCol] == 1)
+                        {
+                            continue;
+                        }
+
+                        if (closed[newRow][newCol])
+                        {
+                            continue;
+                        }
+
+                        int tentativeG = gScore[row][col] + 1;
+
+                        if (tentativeG < gScore[newRow][newCol])
+                        {
+                            gScore[newRow][newCol] = tentativeG;
+                            parent[newRow][newCol] = { row, col };
+
+                            int h = heuristic(newRow, newCol, goalRow, goalCol);
+                            openSet.push({ newRow, newCol, tentativeG, h });
+                        }
+                    }
+                }
+
+                if (pathFound)
+                {
+                    int row = goalRow;
+                    int col = goalCol;
+
+                    while (!(row == startRow && col == startCol))
+                    {
+                        std::pair<int, int> p = parent[row][col];
+
+                        if (p.first == -1 && p.second == -1)
+                        {
+                            break;
+                        }
+
+                        row = p.first;
+                        col = p.second;
+
+                        if (!(row == startRow && col == startCol))
+                        {
+                            grid[row][col] = 3;
+                        }
+                    }
+                }
+            }
+        }
+
+        spacePreviouslyPressed = spaceCurrentlyPressed;
 
         window.clear();
 
@@ -101,6 +254,14 @@ int main()
                 else if (grid[row][col] == 1)
                 {
                     cell.setFillColor(sf::Color(255, 64, 129)); // wall
+                }
+                else if (grid[row][col] == 2)
+                {
+                    cell.setFillColor(sf::Color::Blue); // visited
+                }
+                else if (grid[row][col] == 3)
+                {
+                    cell.setFillColor(sf::Color::Yellow); // path
                 }
                 else
                 {
