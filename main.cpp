@@ -41,6 +41,8 @@ int main()
     int goalCol = -1;
 
     bool spacePreviouslyPressed = false;
+    bool cPreviouslyPressed = false;
+    bool rPreviouslyPressed = false;
 
     while (window.isOpen())
     {
@@ -102,6 +104,46 @@ int main()
                 }
             }
         }
+
+        // C = clear visited/path only
+        bool cCurrentlyPressed = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::C);
+
+        if (cCurrentlyPressed && !cPreviouslyPressed)
+        {
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    if (grid[r][c] == 2 || grid[r][c] == 3)
+                    {
+                        grid[r][c] = 0;
+                    }
+                }
+            }
+        }
+
+        cPreviouslyPressed = cCurrentlyPressed;
+
+        // R = reset everything
+        bool rCurrentlyPressed = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::R);
+
+        if (rCurrentlyPressed && !rPreviouslyPressed)
+        {
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    grid[r][c] = 0;
+                }
+            }
+
+            startRow = -1;
+            startCol = -1;
+            goalRow = -1;
+            goalCol = -1;
+        }
+
+        rPreviouslyPressed = rCurrentlyPressed;
 
         // Space = run A*
         bool spaceCurrentlyPressed = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space);
