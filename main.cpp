@@ -15,6 +15,10 @@ int main()
 
     // 0 = empty, 1 = wall
     std::vector<std::vector<int>> grid(rows, std::vector<int>(cols, 0));
+    int startRow = -1;
+    int startCol = -1;
+    int goalRow = -1;
+    int goalCol = -1;
 
     while (window.isOpen())
     {
@@ -36,7 +40,26 @@ int main()
 
             if (row >= 0 && row < rows && col >= 0 && col < cols)
             {
-                grid[row][col] = 1;
+                if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S))
+                {
+                    startRow = row;
+                    startCol = col;
+                    grid[row][col] = 0;
+                }
+                else if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::G))
+                {
+                    goalRow = row;
+                    goalCol = col;
+                    grid[row][col] = 0;
+                }
+                else
+                {
+                    if (!(row == startRow && col == startCol) &&
+                        !(row == goalRow && col == goalCol))
+                    {
+                        grid[row][col] = 1;
+                    }
+                }
             }
         }
 
@@ -67,14 +90,25 @@ int main()
                     sf::Vector2f((float)(col * cellSize),
                         (float)(row * cellSize)));
 
-                if (grid[row][col] == 1)
+                if (row == startRow && col == startCol)
                 {
-                    cell.setFillColor(sf::Color(255, 105, 180)); // pink walls
+                    cell.setFillColor(sf::Color::Green);
+                }
+                else if (row == goalRow && col == goalCol)
+                {
+                    cell.setFillColor(sf::Color::Red);
+                }
+                else if (grid[row][col] == 1)
+                {
+                    cell.setFillColor(sf::Color(255, 64, 129)); // wall
                 }
                 else
                 {
-                    cell.setFillColor(sf::Color(30, 30, 30)); // dark grid
+                    cell.setFillColor(sf::Color(40, 40, 40)); // empty
                 }
+
+                cell.setOutlineThickness(1);
+                cell.setOutlineColor(sf::Color(70, 70, 70));
 
                 window.draw(cell);
             }
