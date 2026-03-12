@@ -13,6 +13,7 @@ int main()
 
     sf::RenderWindow window(sf::VideoMode({ 800, 600 }), "Pathfinding Visualizer");
 
+    // 0 = empty, 1 = wall
     std::vector<std::vector<int>> grid(rows, std::vector<int>(cols, 0));
 
     while (window.isOpen())
@@ -22,6 +23,34 @@ int main()
             if (event->is<sf::Event::Closed>())
             {
                 window.close();
+            }
+        }
+
+        // Left click = place wall
+        if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Left))
+        {
+            sf::Vector2i mousePos = sf::Mouse::getPosition(window);
+
+            int col = mousePos.x / cellSize;
+            int row = mousePos.y / cellSize;
+
+            if (row >= 0 && row < rows && col >= 0 && col < cols)
+            {
+                grid[row][col] = 1;
+            }
+        }
+
+        // Right click = erase wall
+        if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Right))
+        {
+            sf::Vector2i mousePos = sf::Mouse::getPosition(window);
+
+            int col = mousePos.x / cellSize;
+            int row = mousePos.y / cellSize;
+
+            if (row >= 0 && row < rows && col >= 0 && col < cols)
+            {
+                grid[row][col] = 0;
             }
         }
 
@@ -38,7 +67,14 @@ int main()
                     sf::Vector2f((float)(col * cellSize),
                         (float)(row * cellSize)));
 
-                cell.setFillColor(sf::Color::White);
+                if (grid[row][col] == 1)
+                {
+                    cell.setFillColor(sf::Color(255, 105, 180)); // pink walls
+                }
+                else
+                {
+                    cell.setFillColor(sf::Color(30, 30, 30)); // dark grid
+                }
 
                 window.draw(cell);
             }
